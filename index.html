@@ -1,0 +1,1416 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Latihan Menulis & Baca Hangul</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      overscroll-behavior: none;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+    }
+    .hangul-font {
+      font-family: "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    }
+    canvas {
+      touch-action: none;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Top Navbar -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2 shadow-sm">
+    <div class="flex items-center gap-2.5">
+      <button id="btn-toggle-sidebar" title="Buka/Tutup Panel Kategori"
+        class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 transition flex items-center gap-1.5 text-sm font-medium">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+        </svg>
+        <span class="hidden sm:inline">Kategori</span>
+      </button>
+      <div>
+        <h1 class="text-base sm:text-lg font-bold text-indigo-700 leading-tight flex items-center gap-1.5">
+          <span>한글</span>
+          <span>Latihan Hangul</span>
+        </h1>
+        <p id="header-subtitle" class="text-[11px] text-slate-500 hidden sm:block">Tulis & Baca Aksara Korea</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <!-- Daily Progress Badge -->
+      <button id="btn-daily-modal"
+        class="px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 active:scale-95 transition flex items-center gap-1.5 text-xs font-semibold">
+        <span>📅</span>
+        <span id="today-summary-badge">Hari ini: 0 huruf</span>
+      </button>
+
+      <!-- Character List Modal Button -->
+      <button id="btn-list-modal"
+        class="px-2.5 py-1.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 hover:bg-indigo-100 active:scale-95 transition text-xs font-semibold">
+        Daftar
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace Layout -->
+  <div class="flex-1 flex relative overflow-hidden">
+
+    <!-- Mobile Backdrop for Sidebar -->
+    <div id="sidebar-backdrop" class="fixed inset-0 bg-slate-900/40 z-30 hidden lg:hidden"></div>
+
+    <!-- Collapsible Left Category Sidebar -->
+    <aside id="category-sidebar"
+      class="fixed lg:static inset-y-0 left-0 z-40 w-72 bg-white border-r border-slate-200 flex flex-col transition-all duration-200 ease-in-out transform -translate-x-full lg:translate-x-0 shadow-xl lg:shadow-none shrink-0">
+      <div class="p-3.5 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Pilih Kategori</h2>
+          <p class="text-[11px] text-slate-500 mt-0.5">Target 5 putaran / kategori (bisa lebih)</p>
+        </div>
+        <button id="btn-close-sidebar-mobile" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">
+          ✕
+        </button>
+      </div>
+
+      <nav id="category-list" class="flex-1 overflow-y-auto p-2.5 space-y-1.5">
+        <!-- Populated by JS -->
+      </nav>
+
+      <div class="p-3 border-t border-slate-100 bg-slate-50/70 text-[11px] text-slate-500 space-y-1">
+        <div class="flex justify-between">
+          <span>Tanggal Aktif:</span>
+          <span id="sidebar-date-label" class="font-semibold text-slate-700">-</span>
+        </div>
+        <p class="text-[10px] text-slate-400">Progres tersimpan otomatis per tanggal di browser HP Anda.</p>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 overflow-y-auto p-3 sm:p-5 flex flex-col items-center">
+      <div class="w-full max-w-lg space-y-3">
+
+        <!-- Category Status & Round Counter Bar -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span id="active-cat-title" class="font-bold text-sm sm:text-base text-slate-800">Vokal Dasar</span>
+                <span id="daily-challenge-tag" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
+                  Acak Harian
+                </span>
+              </div>
+              <p id="round-sub-progress" class="text-xs text-slate-500 mt-0.5">Putaran ini: 0/10 huruf lulus</p>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <div class="text-right">
+                <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Putaran</div>
+                <div id="round-counter-badge" class="text-base sm:text-lg font-extrabold text-indigo-600">0/5</div>
+              </div>
+              <button id="btn-reset-category" title="Reset putaran kategori ini"
+                class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition text-xs">
+                ↺
+              </button>
+            </div>
+          </div>
+
+          <!-- Progress Bar for Current Round -->
+          <div class="w-full bg-slate-100 h-2 rounded-full mt-2.5 overflow-hidden">
+            <div id="round-progress-bar" class="bg-indigo-600 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Daily Reading Quiz Banner (Only shown in Daily Random Reading mode) -->
+        <div id="reading-quiz-card" class="hidden bg-amber-50/90 border border-amber-200 rounded-2xl p-3.5 shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-amber-800 flex items-center gap-1">
+              <span>🎯</span> Tantangan Baca Acak Hari Ini
+            </span>
+            <span id="reading-quiz-step" class="text-xs font-semibold text-amber-700">1 / 12</span>
+          </div>
+          <p class="text-xs text-amber-900/80">
+            Coba baca aksara di bawah ini terlebih dahulu sebelum menekan tombol <strong>Buka Bacaan</strong> atau mendengarkan suara, lalu tulis ulang di kanvas!
+          </p>
+          <div class="flex items-center gap-2">
+            <button id="btn-reveal-reading"
+              class="flex-1 py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-semibold text-xs transition shadow-sm">
+              👁️ Buka Bacaan & Arti
+            </button>
+            <button id="btn-audio-reading"
+              class="py-2 px-3 rounded-xl bg-white border border-amber-300 text-amber-800 hover:bg-amber-100 active:scale-95 font-semibold text-xs transition">
+              🔊 Dengar
+            </button>
+          </div>
+        </div>
+
+        <!-- Custom Syllable Builder (Only shown in 'rangkai' category) -->
+        <div id="builder-panel" class="hidden bg-indigo-50/70 border border-indigo-200 rounded-2xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-indigo-800">🧩 Rangkai Suku Kata Sendiri</span>
+            <button id="btn-random-syllable"
+              class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 active:scale-95 transition">
+              🎲 Acak Gabungan
+            </button>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Konsonan Awal</label>
+              <select id="sel-initial" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm hangul-font font-bold"></select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Vokal</label>
+              <select id="sel-medial" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm hangul-font font-bold"></select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Akhir (Batchim)</label>
+              <select id="sel-final" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm hangul-font font-bold"></select>
+            </div>
+          </div>
+          <p id="builder-formula-text" class="text-xs text-indigo-900 font-medium bg-white/80 rounded-lg px-2.5 py-1.5 border border-indigo-100"></p>
+        </div>
+
+        <!-- Character Prompt & Audio Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm flex items-center justify-between gap-3">
+          <button id="btn-speak"
+            class="flex items-center gap-3 text-left group active:scale-95 transition flex-1">
+            <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-indigo-50 border-2 border-indigo-100 group-hover:border-indigo-300 flex items-center justify-center relative shrink-0">
+              <span id="prompt-char" class="hangul-font text-4xl sm:text-5xl font-bold text-indigo-700">ㅏ</span>
+              <span class="absolute bottom-1 right-1.5 text-xs text-indigo-500">🔊</span>
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span id="prompt-roman" class="text-xl sm:text-2xl font-extrabold text-slate-800">a</span>
+                <span id="prompt-pos-badge" class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-semibold">1 / 10</span>
+              </div>
+              <p id="prompt-desc" class="text-xs text-slate-500 mt-0.5 line-clamp-2">Seperti 'a' pada kata "ayah"</p>
+              <p id="prompt-breakdown" class="text-[11px] font-semibold text-indigo-600 mt-0.5 hidden"></p>
+            </div>
+          </button>
+
+          <!-- Mode Toggles -->
+          <div class="flex flex-col gap-1.5 shrink-0">
+            <button id="btn-toggle-guide"
+              class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition bg-indigo-600 text-white border-indigo-600">
+              Panduan: ON
+            </button>
+            <button id="btn-toggle-shuffle"
+              class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition bg-white text-slate-700 border-slate-200 hover:bg-slate-50">
+              🔀 Acak: OFF
+            </button>
+          </div>
+        </div>
+
+        <!-- Drawing Canvas Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm space-y-2.5">
+          <!-- Canvas Top Controls -->
+          <div class="flex items-center justify-between text-xs">
+            <div class="flex items-center gap-1.5">
+              <span class="text-slate-400 font-medium">Kuas:</span>
+              <button data-brush="6" class="brush-btn px-2 py-1 rounded-lg border border-slate-200 text-slate-600 font-medium">Tipis</button>
+              <button data-brush="11" class="brush-btn px-2 py-1 rounded-lg border border-indigo-600 bg-indigo-50 text-indigo-700 font-semibold">Sedang</button>
+              <button data-brush="16" class="brush-btn px-2 py-1 rounded-lg border border-slate-200 text-slate-600 font-medium">Tebal</button>
+            </div>
+
+            <button id="btn-peek"
+              class="hidden px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-700 font-semibold active:bg-amber-100">
+              👁️ Tahan Intip
+            </button>
+          </div>
+
+          <!-- Square Interactive Canvas Container -->
+          <div class="relative w-full aspect-square max-h-[340px] mx-auto rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/60 overflow-hidden">
+            <!-- Quadrant Helper Lines -->
+            <div class="absolute inset-0 pointer-events-none">
+              <div class="absolute top-1/2 left-0 right-0 border-t border-dashed border-slate-200"></div>
+              <div class="absolute left-1/2 top-0 bottom-0 border-l border-dashed border-slate-200"></div>
+            </div>
+
+            <!-- Tracing Guide Layer -->
+            <div id="guide-layer" class="absolute inset-0 flex items-center justify-center pointer-events-none transition-opacity duration-150">
+              <span id="guide-char" class="hangul-font text-[190px] sm:text-[220px] font-bold text-slate-200/90 leading-none">ㅏ</span>
+            </div>
+
+            <!-- Visual Evaluation Overlay Layer -->
+            <div id="comparison-layer" class="hidden absolute inset-0 flex items-center justify-center pointer-events-none">
+              <span id="comparison-char" class="hangul-font text-[190px] sm:text-[220px] font-bold text-emerald-500/35 leading-none">ㅏ</span>
+            </div>
+
+            <!-- User Drawing Canvas -->
+            <canvas id="draw-canvas" class="relative z-10 w-full h-full cursor-crosshair"></canvas>
+          </div>
+
+          <!-- Evaluation Result Banner -->
+          <div id="eval-banner" class="hidden rounded-xl p-3 border text-xs space-y-1.5 transition-all">
+            <div class="flex items-center justify-between gap-2">
+              <span id="eval-title" class="font-bold text-sm">Sempurna! (92%)</span>
+              <span id="eval-countdown" class="font-semibold px-2 py-0.5 rounded-full bg-white/80">Lanjut otomatis...</span>
+            </div>
+            <p id="eval-feedback" class="leading-relaxed">Goresan sangat rapi dan proporsional.</p>
+            <div class="pt-1 flex justify-end">
+              <button id="btn-eval-action"
+                class="px-3 py-1.5 rounded-lg font-bold text-white bg-indigo-600 hover:bg-indigo-700 active:scale-95 transition">
+                Lanjut Sekarang →
+              </button>
+            </div>
+          </div>
+
+          <!-- Canvas Action Buttons -->
+          <div class="grid grid-cols-4 gap-2 pt-0.5">
+            <button id="btn-prev"
+              class="py-2.5 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-semibold text-xs transition">
+              ← Prev
+            </button>
+            <button id="btn-undo"
+              class="py-2.5 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-semibold text-xs transition">
+              ↩ Undo
+            </button>
+            <button id="btn-clear"
+              class="py-2.5 px-2 rounded-xl bg-rose-50 hover:bg-rose-100 active:scale-95 text-rose-700 border border-rose-200 font-semibold text-xs transition">
+              Hapus
+            </button>
+            <button id="btn-next"
+              class="py-2.5 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-semibold text-xs transition">
+              Next →
+            </button>
+          </div>
+
+          <!-- Primary Check Button -->
+          <button id="btn-check"
+            class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold text-sm shadow-md shadow-indigo-200 transition flex items-center justify-center gap-2">
+            <span>Periksa Tulisan ✓</span>
+          </button>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Round Celebration Toast -->
+  <div id="round-toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-emerald-600 text-white px-4 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-bold flex items-center gap-2">
+    <span>🎉</span>
+    <span id="round-toast-text">1 Putaran Kategori Selesai!</span>
+  </div>
+
+  <!-- Modal: Character List -->
+  <div id="list-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md max-h-[80vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 id="list-modal-title" class="font-bold text-base text-slate-800">Daftar Aksara</h3>
+          <p class="text-xs text-slate-500">Ketuk aksara untuk melompat langsung ke slide tersebut</p>
+        </div>
+        <button id="btn-close-list-modal" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">✕</button>
+      </div>
+      <div id="list-modal-grid" class="p-4 overflow-y-auto grid grid-cols-3 sm:grid-cols-4 gap-2.5">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Daily Progress History -->
+  <div id="daily-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md max-h-[82vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-base text-slate-800">📅 Riwayat Latihan Harian</h3>
+          <p class="text-xs text-slate-500">Tercatat terpisah per tanggal (tidak digabung)</p>
+        </div>
+        <button id="btn-close-daily-modal" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">✕</button>
+      </div>
+      <div id="daily-modal-body" class="p-4 overflow-y-auto space-y-2.5">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // --- 1. DATA AKSARA HANGUL ---
+      const CATEGORIES = [
+        {
+          id: "vokal_dasar",
+          name: "Vokal Dasar",
+          icon: "ㅏ",
+          items: [
+            { char: "ㅏ", roman: "a", desc: "Seperti 'a' pada ayah (garis pendek di kanan)" },
+            { char: "ㅑ", roman: "ya", desc: "Seperti 'ya' pada yakin (dua garis di kanan)" },
+            { char: "ㅓ", roman: "eo", desc: "Seperti 'o' terbuka pada kopi (garis di kiri)" },
+            { char: "ㅕ", roman: "yeo", desc: "Seperti 'yo' terbuka (dua garis di kiri)" },
+            { char: "ㅗ", roman: "o", desc: "Seperti 'o' bulat pada soto (garis kecil di atas)" },
+            { char: "ㅛ", roman: "yo", desc: "Seperti 'yo' bulat pada yoyo (dua garis di atas)" },
+            { char: "ㅜ", roman: "u", desc: "Seperti 'u' pada buku (garis kecil di bawah)" },
+            { char: "ㅠ", roman: "yu", desc: "Seperti 'yu' pada kayu (dua garis di bawah)" },
+            { char: "ㅡ", roman: "eu", desc: "Seperti 'e' pada elang / senyum datar" },
+            { char: "ㅣ", roman: "i", desc: "Seperti 'i' pada ikan (garis tegak lurus)" }
+          ]
+        },
+        {
+          id: "konsonan_dasar",
+          name: "Konsonan Dasar",
+          icon: "ㄱ",
+          items: [
+            { char: "ㄱ", roman: "g / k", desc: "Giyeok: 'g' lunak di tengah, 'k' di awal/akhir" },
+            { char: "ㄴ", roman: "n", desc: "Nieun: bunyi 'n' seperti nama" },
+            { char: "ㄷ", roman: "d / t", desc: "Digeut: 'd' di tengah, 't' ringan di awal" },
+            { char: "ㄹ", roman: "r / l", desc: "Rieul: 'r' ringan di awal, 'l' di akhir suku kata" },
+            { char: "ㅁ", roman: "m", desc: "Mieum: bentuk kotak, bunyi 'm' seperti mama" },
+            { char: "ㅂ", roman: "b / p", desc: "Bieup: 'b' di tengah, 'p' ringan di awal" },
+            { char: "ㅅ", roman: "s", desc: "Siot: bunyi 's' seperti sapu" },
+            { char: "ㅇ", roman: "ng / silent", desc: "Ieung: tanpa bunyi di awal, 'ng' di akhir" },
+            { char: "ㅈ", roman: "j", desc: "Jieut: bunyi 'j' seperti jari" },
+            { char: "ㅊ", roman: "ch", desc: "Chieut: 'c/ch' berhembus udara" },
+            { char: "ㅋ", roman: "k", desc: "Kieuk: 'k' tegas berhembus udara" },
+            { char: "ㅌ", roman: "t", desc: "Tieut: 't' tegas berhembus udara" },
+            { char: "ㅍ", roman: "p", desc: "Pieup: 'p' tegas berhembus udara" },
+            { char: "ㅎ", roman: "h", desc: "Hieut: bunyi 'h' seperti hari" }
+          ]
+        },
+        {
+          id: "vokal_gabungan",
+          name: "Vokal Gabungan",
+          icon: "ㅐ",
+          items: [
+            { char: "ㅐ", roman: "ae", desc: "Vokal gabungan: dilafalkan [ae]" },
+            { char: "ㅒ", roman: "yae", desc: "Vokal gabungan: dilafalkan [yae]" },
+            { char: "ㅔ", roman: "ae", desc: "Vokal gabungan: dilafalkan [ae]" },
+            { char: "ㅖ", roman: "yae", desc: "Vokal gabungan: dilafalkan [yae]" },
+            { char: "ㅘ", roman: "wa", desc: "Gabungan ㅗ + ㅏ: dilafalkan [wa]" },
+            { char: "ㅙ", roman: "wae", desc: "Gabungan ㅗ + ㅐ: dilafalkan [wae]" },
+            { char: "ㅚ", roman: "wae", desc: "Gabungan ㅗ + ㅣ: dilafalkan [wae]" },
+            { char: "ㅝ", roman: "wo", desc: "Gabungan ㅜ + ㅓ: dilafalkan [wo]" },
+            { char: "ㅞ", roman: "wae", desc: "Gabungan ㅜ + ㅔ: dilafalkan [wae]" },
+            { char: "ㅟ", roman: "wi", desc: "Gabungan ㅜ + ㅣ: dilafalkan [wi]" },
+            { char: "ㅢ", roman: "eui", desc: "Gabungan ㅡ + ㅣ: dilafalkan [eui]" }
+          ]
+        },
+        {
+          id: "konsonan_ganda",
+          name: "Konsonan Ganda",
+          icon: "ㄲ",
+          items: [
+            { char: "ㄲ", roman: "kk", desc: "Ssang-giyeok: bunyi 'k' ditekan kuat tanpa hembusan" },
+            { char: "ㄸ", roman: "tt", desc: "Ssang-digeut: bunyi 't' ditekan kuat tanpa hembusan" },
+            { char: "ㅃ", roman: "pp", desc: "Ssang-bieup: bunyi 'p' ditekan kuat tanpa hembusan" },
+            { char: "ㅆ", roman: "ss", desc: "Ssang-siot: bunyi 's' tajam dan ditekan" },
+            { char: "ㅉ", roman: "jj", desc: "Ssang-jieut: bunyi 'c/j' ditekan kuat" }
+          ]
+        },
+        {
+          id: "rangkai",
+          name: "Rangkai Huruf",
+          icon: "한",
+          items: [
+            { char: "가", roman: "ga", desc: "Kiri-Kanan: ㄱ + ㅏ", breakdown: "ㄱ (g) + ㅏ (a) → 가" },
+            { char: "나", roman: "na", desc: "Kiri-Kanan: ㄴ + ㅏ", breakdown: "ㄴ (n) + ㅏ (a) → 나" },
+            { char: "고", roman: "go", desc: "Atas-Bawah: ㄱ + ㅗ", breakdown: "ㄱ (g) + ㅗ (o) → 고" },
+            { char: "우", roman: "u", desc: "Atas-Bawah: ㅇ + ㅜ", breakdown: "ㅇ (-) + ㅜ (u) → 우" },
+            { char: "한", roman: "han", desc: "Kiri-Kanan + Bawah: ㅎ + ㅏ + ㄴ", breakdown: "ㅎ (h) + ㅏ (a) + ㄴ (n) → 한" },
+            { char: "글", roman: "geul", desc: "Atas-Bawah + Bawah: ㄱ + ㅡ + ㄹ", breakdown: "ㄱ (g) + ㅡ (eu) + ㄹ (l) → 글" },
+            { char: "밥", roman: "bap", desc: "Kiri-Kanan + Bawah: ㅂ + ㅏ + ㅂ", breakdown: "ㅂ (b) + ㅏ (a) + ㅂ (p) → 밥" },
+            { char: "물", roman: "mul", desc: "Atas-Bawah + Bawah: ㅁ + ㅜ + ㄹ", breakdown: "ㅁ (m) + ㅜ (u) + ㄹ (l) → 물" },
+            { char: "사랑", roman: "sarang", desc: "Kata 2 suku kata: 사 + 랑", breakdown: "ㅅ+ㅏ (sa) + ㄹ+ㅏ+ㅇ (rang)" },
+            { char: "감사", roman: "gamsa", desc: "Kata 2 suku kata: 감 + 사", breakdown: "ㄱ+ㅏ+ㅁ (gam) + ㅅ+ㅏ (sa)" }
+          ]
+        },
+        {
+          id: "baca_harian",
+          name: "Baca Acak Harian",
+          icon: "🎲",
+          isDailyRandom: true,
+          items: [] // Populated dynamically using today's date seed
+        }
+      ];
+
+      // --- Syllable Composer Tables ---
+      const INITIALS = [
+        { char: "ㄱ", r: "g" }, { char: "ㄴ", r: "n" }, { char: "ㄷ", r: "d" },
+        { char: "ㄹ", r: "r" }, { char: "ㅁ", r: "m" }, { char: "ㅂ", r: "b" },
+        { char: "ㅅ", r: "s" }, { char: "ㅇ", r: "" },  { char: "ㅈ", r: "j" },
+        { char: "ㅊ", r: "ch" }, { char: "ㅋ", r: "k" }, { char: "ㅌ", r: "t" },
+        { char: "ㅍ", r: "p" }, { char: "ㅎ", r: "h" }
+      ];
+      const MEDIALS = [
+        { char: "ㅏ", r: "a" }, { char: "ㅑ", r: "ya" }, { char: "ㅓ", r: "eo" },
+        { char: "ㅕ", r: "yeo" }, { char: "ㅗ", r: "o" }, { char: "ㅛ", r: "yo" },
+        { char: "ㅜ", r: "u" }, { char: "ㅠ", r: "yu" }, { char: "ㅡ", r: "eu" },
+        { char: "ㅣ", r: "i" }, { char: "ㅐ", r: "ae" }, { char: "ㅔ", r: "ae" },
+        { char: "ㅘ", r: "wa" }, { char: "ㅝ", r: "wo" }, { char: "ㅟ", r: "wi" },
+        { char: "ㅢ", r: "eui" }
+      ];
+      const FINALS = [
+        { char: "", r: "", label: "(Tanpa Batchim)" },
+        { char: "ㄱ", r: "k", label: "ㄱ (k)" },
+        { char: "ㄴ", r: "n", label: "ㄴ (n)" },
+        { char: "ㄷ", r: "t", label: "ㄷ (t)" },
+        { char: "ㄹ", r: "l", label: "ㄹ (l)" },
+        { char: "ㅁ", r: "m", label: "ㅁ (m)" },
+        { char: "ㅂ", r: "p", label: "ㅂ (p)" },
+        { char: "ㅇ", r: "ng", label: "ㅇ (ng)" }
+      ];
+      // Unicode Hangul syllable composition indices
+      const CHO_LIST = ["ㄱ","ㄲ","ㄴ","ㄷ","ㄸ","ㄹ","ㅁ","ㅂ","ㅃ","ㅅ","ㅆ","ㅇ","ㅈ","ㅉ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
+      const JUNG_LIST = ["ㅏ","ㅐ","ㅑ","ㅒ","ㅓ","ㅔ","ㅕ","ㅖ","ㅗ","ㅘ","ㅙ","ㅚ","ㅛ","ㅜ","ㅝ","ㅞ","ㅟ","ㅠ","ㅡ","ㅢ","ㅣ"];
+      const JONG_LIST = ["","ㄱ","ㄲ","ㄳ","ㄴ","ㄵ","ㄶ","ㄷ","ㄹ","ㄺ","ㄻ","ㄼ","ㄽ","ㄾ","ㄿ","ㅀ","ㅁ","ㅂ","ㅄ","ㅅ","ㅆ","ㅇ","ㅈ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
+
+      function composeHangul(cho, jung, jong) {
+        const cIdx = CHO_LIST.indexOf(cho);
+        const vIdx = JUNG_LIST.indexOf(jung);
+        const tIdx = JONG_LIST.indexOf(jong);
+        if (cIdx < 0 || vIdx < 0 || tIdx < 0) return "가";
+        const code = 0xAC00 + (cIdx * 21 + vIdx) * 28 + tIdx;
+        return String.fromCharCode(code);
+      }
+
+      // --- 2. DATE & SEEDED DAILY GENERATOR ---
+      function getTodayKey() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, "0");
+        const d = String(now.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+      }
+
+      function formatDateIndo(dateStr) {
+        const [y, m, d] = dateStr.split("-");
+        const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+        return `${parseInt(d, 10)} ${months[parseInt(m, 10) - 1]} ${y}`;
+      }
+
+      function mulberry32(seed) {
+        return function () {
+          let t = (seed += 0x6d2b79f5);
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function buildDailyRandomItems(dateStr) {
+        const numericSeed = parseInt(dateStr.replace(/-/g, ""), 10) || 20260101;
+        const rng = mulberry32(numericSeed);
+
+        const pool = [];
+        CATEGORIES.forEach((cat) => {
+          if (!cat.isDailyRandom) {
+            cat.items.forEach((item) => {
+              pool.push({
+                ...item,
+                sourceCat: cat.name
+              });
+            });
+          }
+        });
+
+        // Add extra random combined syllables into daily reading pool
+        const extraCombos = [
+          { c: "ㅁ", v: "ㅏ", f: "ㄴ", r: "man" },
+          { c: "ㅅ", v: "ㅜ", f: "", r: "su" },
+          { c: "ㅂ", v: "ㅕ", f: "ㄹ", r: "byeol" },
+          { c: "ㅊ", v: "ㅐ", f: "ㄱ", r: "chaek" },
+          { c: "ㅎ", v: "ㅘ", f: "", r: "hwa" },
+          { c: "ㄱ", v: "ㅟ", f: "", r: "gwi" }
+        ];
+        extraCombos.forEach((ec) => {
+          const ch = composeHangul(ec.c, ec.v, ec.f);
+          pool.push({
+            char: ch,
+            roman: ec.r,
+            desc: `Gabungan: ${ec.c} + ${ec.v}${ec.f ? " + " + ec.f : ""}`,
+            breakdown: `${ec.c} + ${ec.v}${ec.f ? " + " + ec.f : ""} → ${ch}`,
+            sourceCat: "Campuran Harian"
+          });
+        });
+
+        // Seeded Fisher-Yates shuffle
+        for (let i = pool.length - 1; i > 0; i--) {
+          const j = Math.floor(rng() * (i + 1));
+          [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+        return pool.slice(0, 12);
+      }
+
+      // --- 3. STORAGE & STATE ---
+      const STORAGE_KEY = "hangul_trainer_state_v4";
+      const TARGET_ROUNDS = 5;
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) return JSON.parse(raw);
+        } catch (e) {}
+        return {
+          categories: {},
+          dailyHistory: {} // { "YYYY-MM-DD": { charsPassed: 0, roundsCompleted: 0, byCat: {} } }
+        };
+      }
+
+      let appState = loadState();
+      const todayKey = getTodayKey();
+
+      // Populate today's random reading items
+      const dailyCat = CATEGORIES.find((c) => c.id === "baca_harian");
+      dailyCat.items = buildDailyRandomItems(todayKey);
+
+      function ensureCategoryState(catId) {
+        if (!appState.categories[catId]) {
+          appState.categories[catId] = {
+            rounds: 0,
+            passedChars: [] // array of char strings passed in the active round
+          };
+        }
+        return appState.categories[catId];
+      }
+
+      function ensureTodayHistory() {
+        if (!appState.dailyHistory[todayKey]) {
+          appState.dailyHistory[todayKey] = {
+            charsPassed: 0,
+            roundsCompleted: 0,
+            byCat: {}
+          };
+        }
+        return appState.dailyHistory[todayKey];
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        } catch (e) {}
+      }
+
+      // Runtime session state
+      let activeCatId = "vokal_dasar";
+      let currentOrder = []; // indices into active category's items
+      let currentSlidePos = 0;
+      let guideEnabled = true;
+      let shuffleEnabled = false;
+      let readingRevealed = false;
+      let customSyllableItem = null;
+      let autoNextTimer = null;
+      let sidebarOpenDesktop = true;
+
+      // Canvas drawing state
+      const canvas = document.getElementById("draw-canvas");
+      const ctx = canvas.getContext("2d");
+      let isDrawing = false;
+      let brushWidth = 11;
+      let strokes = []; // Array of stroke arrays [{x, y}]
+      let currentStroke = [];
+
+      // --- 4. UI REFERENCES ---
+      const sidebar = document.getElementById("category-sidebar");
+      const sidebarBackdrop = document.getElementById("sidebar-backdrop");
+      const categoryListEl = document.getElementById("category-list");
+      const guideLayer = document.getElementById("guide-layer");
+      const guideCharEl = document.getElementById("guide-char");
+      const comparisonLayer = document.getElementById("comparison-layer");
+      const comparisonCharEl = document.getElementById("comparison-char");
+      const evalBanner = document.getElementById("eval-banner");
+
+      // --- 5. SIDEBAR & NAVIGATION ---
+      function setSidebarMobile(open) {
+        if (open) {
+          sidebar.classList.remove("-translate-x-full");
+          sidebarBackdrop.classList.remove("hidden");
+        } else {
+          sidebar.classList.add("-translate-x-full");
+          sidebarBackdrop.classList.add("hidden");
+        }
+      }
+
+      document.getElementById("btn-toggle-sidebar").addEventListener("click", () => {
+        if (window.innerWidth < 1024) {
+          const isClosed = sidebar.classList.contains("-translate-x-full");
+          setSidebarMobile(isClosed);
+        } else {
+          sidebarOpenDesktop = !sidebarOpenDesktop;
+          if (sidebarOpenDesktop) {
+            sidebar.classList.remove("lg:hidden");
+          } else {
+            sidebar.classList.add("lg:hidden");
+          }
+        }
+      });
+
+      document.getElementById("btn-close-sidebar-mobile").addEventListener("click", () => setSidebarMobile(false));
+      sidebarBackdrop.addEventListener("click", () => setSidebarMobile(false));
+
+      function renderSidebar() {
+        document.getElementById("sidebar-date-label").textContent = formatDateIndo(todayKey);
+        const todayData = ensureTodayHistory();
+        document.getElementById("today-summary-badge").textContent =
+          `Hari ini: ${todayData.charsPassed} huruf · ${todayData.roundsCompleted} putaran`;
+
+        categoryListEl.innerHTML = "";
+        CATEGORIES.forEach((cat) => {
+          const cState = ensureCategoryState(cat.id);
+          const isActive = cat.id === activeCatId;
+          const reachedTarget = cState.rounds >= TARGET_ROUNDS;
+
+          const btn = document.createElement("button");
+          btn.className = `w-full text-left px-3 py-2.5 rounded-xl flex items-center justify-between gap-2 transition ${
+            isActive
+              ? "bg-indigo-600 text-white shadow-sm"
+              : "hover:bg-slate-100 text-slate-700"
+          }`;
+
+          btn.innerHTML = `
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-8 h-8 rounded-lg flex items-center justify-center font-bold hangul-font text-base shrink-0 ${
+                isActive ? "bg-white/20 text-white" : "bg-slate-100 text-indigo-700"
+              }">${cat.icon}</span>
+              <div class="truncate">
+                <div class="text-xs font-bold truncate">${cat.name}</div>
+                <div class="text-[10px] ${isActive ? "text-indigo-100" : "text-slate-400"}">
+                  ${cState.passedChars.length}/${cat.items.length} huruf putaran ini
+                </div>
+              </div>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold shrink-0 ${
+              isActive
+                ? "bg-white text-indigo-700"
+                : reachedTarget
+                ? "bg-emerald-100 text-emerald-700"
+                : "bg-slate-100 text-slate-600"
+            }">
+              ${cState.rounds}/${TARGET_ROUNDS}${reachedTarget ? " ✓" : ""}
+            </span>
+          `;
+
+          btn.addEventListener("click", () => {
+            selectCategory(cat.id);
+            if (window.innerWidth < 1024) setSidebarMobile(false);
+          });
+
+          categoryListEl.appendChild(btn);
+        });
+      }
+
+      // --- 6. CATEGORY & SLIDE MANAGEMENT ---
+      function getActiveCategory() {
+        return CATEGORIES.find((c) => c.id === activeCatId) || CATEGORIES[0];
+      }
+
+      function buildOrder(length, doShuffle) {
+        const arr = Array.from({ length }, (_, i) => i);
+        if (doShuffle) {
+          for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+          }
+        }
+        return arr;
+      }
+
+      function selectCategory(catId) {
+        activeCatId = catId;
+        customSyllableItem = null;
+        const cat = getActiveCategory();
+        currentOrder = buildOrder(cat.items.length, shuffleEnabled);
+        currentSlidePos = 0;
+        readingRevealed = false;
+        clearCanvas();
+        renderSidebar();
+        renderSlide();
+      }
+
+      function getCurrentItem() {
+        if (activeCatId === "rangkai" && customSyllableItem) {
+          return customSyllableItem;
+        }
+        const cat = getActiveCategory();
+        const itemIdx = currentOrder[currentSlidePos] ?? 0;
+        return cat.items[itemIdx];
+      }
+
+      function renderSlide() {
+        const cat = getActiveCategory();
+        const cState = ensureCategoryState(cat.id);
+        const item = getCurrentItem();
+
+        // Update category header card
+        document.getElementById("active-cat-title").textContent = cat.name;
+        const dailyTag = document.getElementById("daily-challenge-tag");
+        if (cat.isDailyRandom) {
+          dailyTag.classList.remove("hidden");
+        } else {
+          dailyTag.classList.add("hidden");
+        }
+
+        const totalItems = cat.items.length;
+        const passedCount = cState.passedChars.length;
+        document.getElementById("round-sub-progress").textContent =
+          `Putaran ini: ${passedCount}/${totalItems} huruf lulus`;
+        document.getElementById("round-counter-badge").textContent =
+          `${cState.rounds}/${TARGET_ROUNDS}`;
+
+        const pct = Math.min(100, Math.round((passedCount / totalItems) * 100));
+        document.getElementById("round-progress-bar").style.width = `${pct}%`;
+
+        // Reading quiz card visibility
+        const readingCard = document.getElementById("reading-quiz-card");
+        if (cat.isDailyRandom) {
+          readingCard.classList.remove("hidden");
+          document.getElementById("reading-quiz-step").textContent =
+            `${currentSlidePos + 1} / ${totalItems}`;
+          const btnReveal = document.getElementById("btn-reveal-reading");
+          btnReveal.textContent = readingRevealed ? "✓ Bacaan Terbuka" : "👁️ Buka Bacaan & Arti";
+        } else {
+          readingCard.classList.add("hidden");
+        }
+
+        // Builder panel visibility
+        const builderPanel = document.getElementById("builder-panel");
+        if (cat.id === "rangkai") {
+          builderPanel.classList.remove("hidden");
+        } else {
+          builderPanel.classList.add("hidden");
+        }
+
+        // Prompt card display (respecting Memorization Mode & Daily Reading Quiz)
+        const promptCharEl = document.getElementById("prompt-char");
+        const promptRomanEl = document.getElementById("prompt-roman");
+        const promptDescEl = document.getElementById("prompt-desc");
+        const promptBreakdownEl = document.getElementById("prompt-breakdown");
+        const posBadgeEl = document.getElementById("prompt-pos-badge");
+
+        posBadgeEl.textContent = customSyllableItem
+          ? "Custom"
+          : `${currentSlidePos + 1} / ${totalItems}`;
+
+        if (cat.isDailyRandom) {
+          // In daily random reading mode, always show the Hangul character to read,
+          // but hide romanization & description until revealed!
+          promptCharEl.textContent = item.char;
+          if (readingRevealed) {
+            promptRomanEl.textContent = item.roman;
+            promptDescEl.textContent = `${item.desc} (${item.sourceCat || ""})`;
+          } else {
+            promptRomanEl.textContent = "??? (Tebak Bacaan)";
+            promptDescEl.textContent = "Ketuk 'Buka Bacaan & Arti' untuk mengecek cara bacamu";
+          }
+        } else {
+          // Standard writing/memorization mode
+          if (guideEnabled) {
+            promptCharEl.textContent = item.char;
+          } else {
+            promptCharEl.textContent = "?";
+          }
+          promptRomanEl.textContent = item.roman;
+          promptDescEl.textContent = item.desc;
+        }
+
+        if (item.breakdown) {
+          promptBreakdownEl.textContent = item.breakdown;
+          promptBreakdownEl.classList.remove("hidden");
+        } else {
+          promptBreakdownEl.classList.add("hidden");
+        }
+
+        // Guide layer on canvas
+        guideCharEl.textContent = item.char;
+        comparisonCharEl.textContent = item.char;
+
+        // Adjust font size for 2-character words like 사랑, 감사
+        const isMultiChar = item.char.length > 1;
+        guideCharEl.style.fontSize = isMultiChar ? "135px" : "205px";
+        comparisonCharEl.style.fontSize = isMultiChar ? "135px" : "205px";
+
+        const btnPeek = document.getElementById("btn-peek");
+        if (guideEnabled) {
+          guideLayer.classList.remove("opacity-0");
+          btnPeek.classList.add("hidden");
+        } else {
+          guideLayer.classList.add("opacity-0");
+          btnPeek.classList.remove("hidden");
+        }
+      }
+
+      // --- 7. SYLLABLE BUILDER SETUP ---
+      function initSyllableBuilder() {
+        const selInit = document.getElementById("sel-initial");
+        const selMed = document.getElementById("sel-medial");
+        const selFin = document.getElementById("sel-final");
+
+        INITIALS.forEach((item, idx) => {
+          const opt = document.createElement("option");
+          opt.value = idx;
+          opt.textContent = `${item.char} (${item.r || "-"})`;
+          selInit.appendChild(opt);
+        });
+        MEDIALS.forEach((item, idx) => {
+          const opt = document.createElement("option");
+          opt.value = idx;
+          opt.textContent = `${item.char} (${item.r})`;
+          selMed.appendChild(opt);
+        });
+        FINALS.forEach((item, idx) => {
+          const opt = document.createElement("option");
+          opt.value = idx;
+          opt.textContent = item.label;
+          selFin.appendChild(opt);
+        });
+
+        function applyCustomSyllable() {
+          const ini = INITIALS[parseInt(selInit.value, 10)];
+          const med = MEDIALS[parseInt(selMed.value, 10)];
+          const fin = FINALS[parseInt(selFin.value, 10)];
+          const syllable = composeHangul(ini.char, med.char, fin.char);
+          const roman = `${ini.r}${med.r}${fin.r}`;
+          const formula = `${ini.char} (${ini.r || "silent"}) + ${med.char} (${med.r})${
+            fin.char ? ` + ${fin.char} (${fin.r})` : ""
+          } = ${syllable} (${roman})`;
+
+          document.getElementById("builder-formula-text").textContent = formula;
+          customSyllableItem = {
+            char: syllable,
+            roman: roman,
+            desc: `Suku kata rakitan mandiri`,
+            breakdown: formula
+          };
+          clearCanvas();
+          renderSlide();
+        }
+
+        selInit.addEventListener("change", applyCustomSyllable);
+        selMed.addEventListener("change", applyCustomSyllable);
+        selFin.addEventListener("change", applyCustomSyllable);
+
+        document.getElementById("btn-random-syllable").addEventListener("click", () => {
+          selInit.value = Math.floor(Math.random() * INITIALS.length);
+          selMed.value = Math.floor(Math.random() * MEDIALS.length);
+          selFin.value = Math.floor(Math.random() * FINALS.length);
+          applyCustomSyllable();
+        });
+      }
+
+      // --- 8. SPEECH SYNTHESIS (KOREAN TTS) ---
+      function speakKorean(text) {
+        if (!("speechSynthesis" in window)) return;
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = "ko-KR";
+        utter.rate = 0.85;
+        window.speechSynthesis.speak(utter);
+      }
+
+      document.getElementById("btn-speak").addEventListener("click", () => {
+        const item = getCurrentItem();
+        speakKorean(item.char);
+      });
+
+      document.getElementById("btn-audio-reading").addEventListener("click", () => {
+        const item = getCurrentItem();
+        speakKorean(item.char);
+      });
+
+      document.getElementById("btn-reveal-reading").addEventListener("click", () => {
+        readingRevealed = !readingRevealed;
+        renderSlide();
+        if (readingRevealed) {
+          speakKorean(getCurrentItem().char);
+        }
+      });
+
+      // --- 9. CANVAS DRAWING LOGIC ---
+      function resizeCanvas() {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = rect.width * dpr;
+        canvas.height = rect.height * dpr;
+        ctx.scale(dpr, dpr);
+        redrawStrokes();
+      }
+
+      function redrawStrokes() {
+        const rect = canvas.getBoundingClientRect();
+        ctx.clearRect(0, 0, rect.width, rect.height);
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = "#1e1b4b";
+
+        strokes.forEach((stroke) => {
+          if (stroke.points.length === 0) return;
+          ctx.lineWidth = stroke.width;
+          ctx.beginPath();
+          ctx.moveTo(stroke.points[0].x, stroke.points[0].y);
+          for (let i = 1; i < stroke.points.length; i++) {
+            ctx.lineTo(stroke.points[i].x, stroke.points[i].y);
+          }
+          ctx.stroke();
+        });
+      }
+
+      function getPointerPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: e.clientX - rect.left,
+          y: e.clientY - rect.top
+        };
+      }
+
+      function hideEvaluationUI() {
+        if (autoNextTimer) {
+          clearInterval(autoNextTimer);
+          autoNextTimer = null;
+        }
+        evalBanner.classList.add("hidden");
+        comparisonLayer.classList.add("hidden");
+      }
+
+      function clearCanvas() {
+        hideEvaluationUI();
+        strokes = [];
+        currentStroke = [];
+        const rect = canvas.getBoundingClientRect();
+        ctx.clearRect(0, 0, rect.width, rect.height);
+      }
+
+      canvas.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        // If evaluation banner is currently open, touching canvas dismisses warning/result cleanly
+        if (!evalBanner.classList.contains("hidden")) {
+          clearCanvas();
+        }
+        isDrawing = true;
+        canvas.setPointerCapture(e.pointerId);
+        const pos = getPointerPos(e);
+        currentStroke = [pos];
+        strokes.push({ width: brushWidth, points: currentStroke });
+        redrawStrokes();
+      });
+
+      canvas.addEventListener("pointermove", (e) => {
+        if (!isDrawing) return;
+        e.preventDefault();
+        const pos = getPointerPos(e);
+        currentStroke.push(pos);
+        redrawStrokes();
+      });
+
+      function endStroke() {
+        isDrawing = false;
+        currentStroke = [];
+      }
+      canvas.addEventListener("pointerup", endStroke);
+      canvas.addEventListener("pointercancel", endStroke);
+
+      // Brush size buttons
+      document.querySelectorAll(".brush-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          brushWidth = parseInt(btn.dataset.brush, 10);
+          document.querySelectorAll(".brush-btn").forEach((b) => {
+            b.className = "brush-btn px-2 py-1 rounded-lg border border-slate-200 text-slate-600 font-medium";
+          });
+          btn.className = "brush-btn px-2 py-1 rounded-lg border border-indigo-600 bg-indigo-50 text-indigo-700 font-semibold";
+        });
+      });
+
+      // Peek button in memorization mode
+      const btnPeek = document.getElementById("btn-peek");
+      btnPeek.addEventListener("pointerdown", () => guideLayer.classList.remove("opacity-0"));
+      btnPeek.addEventListener("pointerup", () => {
+        if (!guideEnabled) guideLayer.classList.add("opacity-0");
+      });
+      btnPeek.addEventListener("pointerleave", () => {
+        if (!guideEnabled) guideLayer.classList.add("opacity-0");
+      });
+
+      // --- 10. STROKE ACCURACY EVALUATION ---
+      function evaluateStrokeAccuracy(targetChar) {
+        if (strokes.length === 0) {
+          return { score: 0, empty: true };
+        }
+
+        const size = 140;
+        // 1. Render reference character on offscreen canvas
+        const refCanvas = document.createElement("canvas");
+        refCanvas.width = size;
+        refCanvas.height = size;
+        const rCtx = refCanvas.getContext("2d");
+        rCtx.fillStyle = "#000";
+        rCtx.textAlign = "center";
+        rCtx.textBaseline = "middle";
+        const fontSize = targetChar.length > 1 ? 66 : 98;
+        rCtx.font = `bold ${fontSize}px "Noto Sans KR", "Malgun Gothic", sans-serif`;
+        rCtx.fillText(targetChar, size / 2, size / 2 + 4);
+
+        // 2. Render user strokes scaled to offscreen canvas
+        const usrCanvas = document.createElement("canvas");
+        usrCanvas.width = size;
+        usrCanvas.height = size;
+        const uCtx = usrCanvas.getContext("2d");
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = size / rect.width;
+        const scaleY = size / rect.height;
+
+        uCtx.lineCap = "round";
+        uCtx.lineJoin = "round";
+        uCtx.strokeStyle = "#000";
+        strokes.forEach((st) => {
+          if (st.points.length === 0) return;
+          uCtx.lineWidth = Math.max(4, st.width * scaleX);
+          uCtx.beginPath();
+          uCtx.moveTo(st.points[0].x * scaleX, st.points[0].y * scaleY);
+          for (let i = 1; i < st.points.length; i++) {
+            uCtx.lineTo(st.points[i].x * scaleX, st.points[i].y * scaleY);
+          }
+          uCtx.stroke();
+        });
+
+        const refData = rCtx.getImageData(0, 0, size, size).data;
+        const usrData = uCtx.getImageData(0, 0, size, size).data;
+
+        const refMask = new Uint8Array(size * size);
+        const usrMask = new Uint8Array(size * size);
+        let refCount = 0;
+        let usrCount = 0;
+
+        for (let i = 0; i < size * size; i++) {
+          if (refData[i * 4 + 3] > 60) {
+            refMask[i] = 1;
+            refCount++;
+          }
+          if (usrData[i * 4 + 3] > 60) {
+            usrMask[i] = 1;
+            usrCount++;
+          }
+        }
+
+        if (usrCount < 15) {
+          return { score: 0, empty: true };
+        }
+
+        // Tolerance radius for finger drawing on mobile screens
+        const tol = 9;
+        function hasNeighbor(mask, x, y, radius) {
+          const minX = Math.max(0, x - radius);
+          const maxX = Math.min(size - 1, x + radius);
+          const minY = Math.max(0, y - radius);
+          const maxY = Math.min(size - 1, y + radius);
+          for (let ny = minY; ny <= maxY; ny++) {
+            const row = ny * size;
+            for (let nx = minX; nx <= maxX; nx++) {
+              if (mask[row + nx]) return true;
+            }
+          }
+          return false;
+        }
+
+        let matchedRef = 0;
+        for (let y = 0; y < size; y++) {
+          for (let x = 0; x < size; x++) {
+            if (refMask[y * size + x] && hasNeighbor(usrMask, x, y, tol)) {
+              matchedRef++;
+            }
+          }
+        }
+
+        let matchedUsr = 0;
+        for (let y = 0; y < size; y++) {
+          for (let x = 0; x < size; x++) {
+            if (usrMask[y * size + x] && hasNeighbor(refMask, x, y, tol + 2)) {
+              matchedUsr++;
+            }
+          }
+        }
+
+        const recall = refCount > 0 ? matchedRef / refCount : 0;
+        const precision = usrCount > 0 ? matchedUsr / usrCount : 0;
+        const rawScore = (recall * 0.58 + precision * 0.42) * 100;
+        const finalScore = Math.min(100, Math.round(rawScore));
+
+        return {
+          score: finalScore,
+          recall: Math.round(recall * 100),
+          precision: Math.round(precision * 100),
+          empty: false
+        };
+      }
+
+      function recordPassAndAdvance() {
+        const cat = getActiveCategory();
+        const item = getCurrentItem();
+        const cState = ensureCategoryState(cat.id);
+        const todayData = ensureTodayHistory();
+
+        // Update daily stats (strictly keyed by todayKey)
+        todayData.charsPassed += 1;
+        todayData.byCat[cat.name] = (todayData.byCat[cat.name] || 0) + 1;
+
+        // Track character pass in current category round (only for preset items in the category)
+        if (!customSyllableItem && !cState.passedChars.includes(item.char)) {
+          cState.passedChars.push(item.char);
+        }
+
+        // Check if full round of the category is completed
+        if (!customSyllableItem && cState.passedChars.length >= cat.items.length) {
+          cState.rounds += 1;
+          cState.passedChars = [];
+          todayData.roundsCompleted += 1;
+
+          // If shuffle is active, reshuffle for the new round
+          if (shuffleEnabled) {
+            currentOrder = buildOrder(cat.items.length, true);
+          }
+
+          showRoundToast(`Putaran ${cState.rounds}/${TARGET_ROUNDS} "${cat.name}" selesai!`);
+        }
+
+        saveState();
+        renderSidebar();
+      }
+
+      function showRoundToast(msg) {
+        const toast = document.getElementById("round-toast");
+        document.getElementById("round-toast-text").textContent = msg;
+        toast.classList.remove("hidden");
+        setTimeout(() => {
+          toast.classList.add("hidden");
+        }, 2800);
+      }
+
+      function goToNextSlide() {
+        clearCanvas();
+        const cat = getActiveCategory();
+        if (activeCatId === "rangkai" && customSyllableItem) {
+          // Generate a new random syllable automatically when advancing in custom builder mode
+          document.getElementById("btn-random-syllable").click();
+          return;
+        }
+        currentSlidePos = (currentSlidePos + 1) % cat.items.length;
+        readingRevealed = false;
+        renderSlide();
+      }
+
+      function goToPrevSlide() {
+        clearCanvas();
+        customSyllableItem = null;
+        const cat = getActiveCategory();
+        currentSlidePos = (currentSlidePos - 1 + cat.items.length) % cat.items.length;
+        readingRevealed = false;
+        renderSlide();
+      }
+
+      document.getElementById("btn-check").addEventListener("click", () => {
+        const item = getCurrentItem();
+        const result = evaluateStrokeAccuracy(item.char);
+
+        if (result.empty) {
+          evalBanner.className = "rounded-xl p-3 border text-xs space-y-1.5 bg-amber-50 border-amber-200 text-amber-900";
+          document.getElementById("eval-title").textContent = "Kanvas Masih Kosong";
+          document.getElementById("eval-countdown").textContent = "Silakan tulis dulu";
+          document.getElementById("eval-feedback").textContent = "Goreskan aksara di kotak kanvas terlebih dahulu sebelum memeriksa tulisan.";
+          const actionBtn = document.getElementById("btn-eval-action");
+          actionBtn.textContent = "Tutup Peringatan";
+          actionBtn.className = "px-3 py-1.5 rounded-lg font-bold text-white bg-amber-600 hover:bg-amber-700";
+          actionBtn.onclick = () => clearCanvas();
+          evalBanner.classList.remove("hidden");
+          return;
+        }
+
+        // Show reference overlay
+        comparisonLayer.classList.remove("hidden");
+        speakKorean(item.char);
+
+        const passed = result.score >= 58;
+        const actionBtn = document.getElementById("btn-eval-action");
+
+        if (passed) {
+          recordPassAndAdvance();
+          renderSlide();
+
+          const isGreat = result.score >= 78;
+          evalBanner.className = isGreat
+            ? "rounded-xl p-3 border text-xs space-y-1.5 bg-emerald-50 border-emerald-200 text-emerald-900"
+            : "rounded-xl p-3 border text-xs space-y-1.5 bg-sky-50 border-sky-200 text-sky-900";
+
+          document.getElementById("eval-title").textContent = isGreat
+            ? `Sempurna! (${result.score}%)`
+            : `Cukup Tepat! (${result.score}%)`;
+          document.getElementById("eval-feedback").textContent = isGreat
+            ? "Bentuk dan proporsi goresan sudah sangat sesuai dengan aksara target."
+            : "Bentuk sudah terbaca jelas. Perhatikan bayangan hijau untuk menyempurnakan proporsinya.";
+
+          actionBtn.textContent = "Lanjut Sekarang →";
+          actionBtn.className = "px-3 py-1.5 rounded-lg font-bold text-white bg-emerald-600 hover:bg-emerald-700";
+          actionBtn.onclick = () => goToNextSlide();
+
+          let secLeft = 1.2;
+          document.getElementById("eval-countdown").textContent = "Lanjut otomatis...";
+          if (autoNextTimer) clearInterval(autoNextTimer);
+          autoNextTimer = setTimeout(() => {
+            goToNextSlide();
+          }, 1250);
+        } else {
+          evalBanner.className = "rounded-xl p-3 border text-xs space-y-1.5 bg-rose-50 border-rose-200 text-rose-900";
+          document.getElementById("eval-title").textContent = `Kurang Tepat (${result.score}%)`;
+          document.getElementById("eval-countdown").textContent = "Perlu diulang";
+          document.getElementById("eval-feedback").textContent =
+            result.recall < 55
+              ? "Beberapa bagian garis masih kurang lengkap dibandingkan bayangan hijau di kanvas."
+              : "Goresan melebar keluar dari jalur utama aksara. Coba ikuti proporsi bayangan hijau.";
+
+          actionBtn.textContent = "Coba Lagi";
+          actionBtn.className = "px-3 py-1.5 rounded-lg font-bold text-white bg-rose-600 hover:bg-rose-700";
+          actionBtn.onclick = () => clearCanvas();
+        }
+
+        evalBanner.classList.remove("hidden");
+      });
+
+      // --- 11. BUTTON CONTROLS ---
+      document.getElementById("btn-clear").addEventListener("click", clearCanvas);
+
+      document.getElementById("btn-undo").addEventListener("click", () => {
+        hideEvaluationUI();
+        if (strokes.length > 0) {
+          strokes.pop();
+          redrawStrokes();
+        }
+      });
+
+      document.getElementById("btn-prev").addEventListener("click", goToPrevSlide);
+      document.getElementById("btn-next").addEventListener("click", goToNextSlide);
+
+      document.getElementById("btn-toggle-guide").addEventListener("click", (e) => {
+        guideEnabled = !guideEnabled;
+        e.target.textContent = guideEnabled ? "Panduan: ON" : "Hafalan: ON";
+        e.target.className = guideEnabled
+          ? "px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition bg-indigo-600 text-white border-indigo-600"
+          : "px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition bg-amber-500 text-white border-amber-500";
+        renderSlide();
+      });
+
+      document.getElementById("btn-toggle-shuffle").addEventListener("click", (e) => {
+        shuffleEnabled = !shuffleEnabled;
+        const cat = getActiveCategory();
+        currentOrder = buildOrder(cat.items.length, shuffleEnabled);
+        currentSlidePos = 0;
+        customSyllableItem = null;
+        e.target.textContent = shuffleEnabled ? "🔀 Acak: ON" : "🔀 Acak: OFF";
+        e.target.className = shuffleEnabled
+          ? "px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition bg-indigo-50 text-indigo-700 border-indigo-300"
+          : "px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition bg-white text-slate-700 border-slate-200 hover:bg-slate-50";
+        clearCanvas();
+        renderSlide();
+      });
+
+      document.getElementById("btn-reset-category").addEventListener("click", () => {
+        const cat = getActiveCategory();
+        if (confirm(`Reset hitungan putaran untuk kategori "${cat.name}" menjadi 0/${TARGET_ROUNDS}?`)) {
+          appState.categories[cat.id] = { rounds: 0, passedChars: [] };
+          saveState();
+          renderSidebar();
+          renderSlide();
+        }
+      });
+
+      // --- 12. MODALS (CHARACTER LIST & DAILY HISTORY) ---
+      const listModal = document.getElementById("list-modal");
+      document.getElementById("btn-list-modal").addEventListener("click", () => {
+        const cat = getActiveCategory();
+        const cState = ensureCategoryState(cat.id);
+        document.getElementById("list-modal-title").textContent = `Daftar: ${cat.name}`;
+        const grid = document.getElementById("list-modal-grid");
+        grid.innerHTML = "";
+
+        cat.items.forEach((item, idx) => {
+          const isPassed = cState.passedChars.includes(item.char);
+          const card = document.createElement("button");
+          card.className = `p-2.5 rounded-xl border text-center transition active:scale-95 ${
+            isPassed
+              ? "bg-emerald-50 border-emerald-300 text-emerald-900"
+              : "bg-slate-50 border-slate-200 hover:border-indigo-300 text-slate-800"
+          }`;
+          card.innerHTML = `
+            <div class="hangul-font text-2xl font-bold">${item.char}</div>
+            <div class="text-xs font-semibold mt-0.5">${cat.isDailyRandom && !readingRevealed ? "???" : item.roman}</div>
+            <div class="text-[10px] mt-0.5 ${isPassed ? "text-emerald-600 font-bold" : "text-slate-400"}">
+              ${isPassed ? "✓ Lulus" : "Belum"}
+            </div>
+          `;
+          card.addEventListener("click", () => {
+            customSyllableItem = null;
+            const posInOrder = currentOrder.indexOf(idx);
+            currentSlidePos = posInOrder >= 0 ? posInOrder : idx;
+            clearCanvas();
+            renderSlide();
+            listModal.classList.add("hidden");
+          });
+          grid.appendChild(card);
+        });
+
+        listModal.classList.remove("hidden");
+      });
+      document.getElementById("btn-close-list-modal").addEventListener("click", () => listModal.classList.add("hidden"));
+      listModal.addEventListener("click", (e) => {
+        if (e.target === listModal) listModal.classList.add("hidden");
+      });
+
+      const dailyModal = document.getElementById("daily-modal");
+      document.getElementById("btn-daily-modal").addEventListener("click", () => {
+        ensureTodayHistory();
+        const body = document.getElementById("daily-modal-body");
+        body.innerHTML = "";
+
+        const dates = Object.keys(appState.dailyHistory).sort().reverse();
+        dates.forEach((dateStr) => {
+          const entry = appState.dailyHistory[dateStr];
+          const isToday = dateStr === todayKey;
+          const catDetails = Object.entries(entry.byCat || {})
+            .map(([k, v]) => `${k}: ${v}`)
+            .join(" · ");
+
+          const row = document.createElement("div");
+          row.className = `p-3 rounded-xl border ${
+            isToday ? "bg-indigo-50/70 border-indigo-200" : "bg-slate-50 border-slate-200"
+          }`;
+          row.innerHTML = `
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-xs text-slate-800">
+                ${formatDateIndo(dateStr)} ${isToday ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-indigo-600 text-white text-[10px]">Hari Ini</span>' : ""}
+              </span>
+              <span class="text-xs font-extrabold text-emerald-700">
+                ${entry.charsPassed} huruf · ${entry.roundsCompleted} putaran
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-1">
+              ${catDetails || "Belum ada aksara yang lulus dicek pada tanggal ini."}
+            </p>
+          `;
+          body.appendChild(row);
+        });
+
+        dailyModal.classList.remove("hidden");
+      });
+      document.getElementById("btn-close-daily-modal").addEventListener("click", () => dailyModal.classList.add("hidden"));
+      dailyModal.addEventListener("click", (e) => {
+        if (e.target === dailyModal) dailyModal.classList.add("hidden");
+      });
+
+      // --- 13. INITIALIZATION ---
+      window.addEventListener("resize", resizeCanvas);
+      initSyllableBuilder();
+      selectCategory("vokal_dasar");
+      requestAnimationFrame(resizeCanvas);
+    })();
+  </script>
+</body>
+</html>
